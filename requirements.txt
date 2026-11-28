@@ -1,0 +1,9 @@
+# Colab'da torch, numpy, pandas, scikit-learn ve transformers hazir gelir;
+# onlarin surumleri her kosunun meta verisine kaydedilir.
+# Asagidakiler ek olarak kurulur.
+pennylane==0.45.1
+optuna==5.1.0
+joblib
+pyyaml
+pyarrow
+pytest

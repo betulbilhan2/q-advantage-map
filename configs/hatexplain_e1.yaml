@@ -1,0 +1,55 @@
+# Q-ADVANTAGE-MAP - HateXplain blogu (bitirme projesi)
+# Karar kaydindaki kararlarin makine tarafindan okunan hali.
+# Bu dosya OSF on kaydiyla birlikte sabitlenir; degisiklikler karar kaydinin
+# degisiklik gunlugune tarihli olarak yazilir.
+
+task: hatexplain
+features:
+  n_components: 32          # PCA, havuzda, merkezli, beyazlatilmamis
+  input: xhat               # butun modeller ayni L2-normalize girdiyi gorur
+
+n_levels: [32, 128, 512, 2048]
+
+models:                     # kafa parametre sayilari (test_param_counts ile kontrol edilir)
+  vqc_amp: 42
+  k1: 66
+  k2_lr: 33
+  v1c: 65
+  v1b: 528
+budget_equal_rivals: [k1, k2_lr, v1c]   # en iyi rakip bu kumeden, CV skoruyla
+absolute_reference: v1b
+
+training:
+  optimizer: adam           # weight_decay butun egitilebilir parametrelere
+  loss: cross_entropy
+  grad_clip: 1.0
+  batch_size: "min(64, N)"
+  min_steps: 500
+  max_steps: 3000
+  eval_every: 50
+  patience: 10              # degerlendirme sayisi
+  final_rule: "CV kat medyani adim sayisiyla N'in tamaminda, erken durdurmasiz"
+  dtype: float64
+
+cv:
+  small_n: {max_n: 128, folds: 4, repeats: 3}
+  large_n: {folds: 4, repeats: 1}
+
+search:
+  sampler: tpe
+  pruner: {median: {n_startup_trials: 5}}
+  n_trials: 15
+  objective: mean_out_of_fold_f1_macro
+  space_gradient:           # vqc_amp, k1, v1c, v1b icin ortak
+    lr: [1.0e-4, 1.0e-1, log]
+    weight_decay: [1.0e-6, 1.0e-2, log]
+    init_scale: [0.1, 1.0, log]
+  space_k2_lr:
+    C: [1.0e-3, 1.0e+3, log]
+
+analysis:
+  epsilon: 0.02
+  epsilon_sensitivity: [0.01, 0.03]
+  epsilon_trap: 0.05
+  bootstrap_iterations: 5000
+  failed_run_threshold_f1: 0.55
