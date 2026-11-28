@@ -9,7 +9,7 @@ Bu depo bir bitirme projesinin kodudur. TÜBİTAK 2209-A projesi Q-ADVANTAGE-MAP
 | Gün | Adım | Durum |
 | --- | --- | --- |
 | 1 | Veri hazırlama, embedding, PCA | kod hazır |
-| 2 | Simülatör ve KT1 doğrulaması | — |
+| 2 | Simülatör ve KT1 doğrulaması | kod hazır (yerelde KT1 geçti, en büyük fark 5.6e-16) |
 | 3 | Modeller ve eğitim döngüsü | — |
 | 4 | Hiperparametre araması ve pilot | — |
 | 6 | 400 nihai eğitim | — |
@@ -18,7 +18,7 @@ Bu depo bir bitirme projesinin kodudur. TÜBİTAK 2209-A projesi Q-ADVANTAGE-MAP
 ## Yapı
 
 ```
-src/qam/     kütüphane (data, seeds, paths; sonraki günlerde sim, models, train, search, stats)
+src/qam/     kütüphane (data, seeds, paths, sim, models; sonraki günlerde train, search, stats)
 scripts/     çalıştırılabilir adımlar; her biri sonunda "=== OZET ===" bloğu basar
 configs/     hatexplain_e1.yaml: karar kaydının makine tarafından okunan hali
 splits/      hatexplain_v1.csv: sabit bölme (post_id, label, majority, split)
@@ -30,7 +30,7 @@ Veri ve sonuçlar depoda tutulmaz; `DATA_ROOT` altında (Colab'da Google Drive'd
 
 ## Çalıştırma (Colab)
 
-`notebooks/colab_runner.ipynb` dosyasını aç ve hücreleri sırayla çalıştır. Yerelde:
+`notebooks/colab_runner.ipynb` dosyasını aç: önce Hazırlık hücresi, sonra `GUN = n` ile Günün adımı hücresi. Günlük adımlar `scripts/gun.py` içinde tanımlıdır. Yerelde:
 
 ```bash
 pip install -r requirements.txt
