@@ -26,7 +26,15 @@ tests/       pytest testleri
 notebooks/   colab_runner.ipynb: günlük çalıştırma hücreleri
 ```
 
-Veri ve sonuçlar depoda tutulmaz; `DATA_ROOT` altında (Colab'da Google Drive'da) durur.
+Veri ve sonuçlar depoda tutulmaz; `DATA_ROOT` altında (Colab'da Google Drive'daki `Bitirme/` klasöründe) durur:
+
+```
+Bitirme/
+  data/raw/            ham HateXplain
+  data/features/       embedding, PCA, x̂
+  results/             KT1 raporu, deney sonuçları
+  logs/                her gün.py çalıştırmasının tam kaydı (gunN_tarih-saat.log)
+```
 
 ## Çalıştırma (Colab)
 
