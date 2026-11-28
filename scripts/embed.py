@@ -5,8 +5,10 @@ Cikti : $DATA_ROOT/data/features/cls_768.npy   float32, (n, 768)
         $DATA_ROOT/data/features/post_ids.npy  bolme dosyasiyla ayni sira
         $DATA_ROOT/data/features/embed_meta.json
 
-Karar kaydi Bolum 3: distilbert-base-uncased, son katmanin [CLS] vektoru,
-eval modu, max_length = 128, float32.
+Karar kaydi Bolum 3: distilbert-base-uncased (ince ayarsiz, donmus), son
+katmanin [CLS] vektoru, eval modu, max_length = 128, float32. Girdi, on
+calismanin 02 notebook'uyla ayni: ham post_tokens listesi,
+is_split_into_words=True.
 
 Kullanim (Colab, GPU calisma zamani):
   python scripts/embed.py
@@ -29,21 +31,23 @@ import numpy as np
 import pandas as pd
 import torch
 
-from qam import data as D
 from qam import paths as P
 
 MODEL_NAME = "distilbert-base-uncased"
 
 
-def build_offline_model(texts: list[str], tmpdir: Path):
+def build_offline_model(token_lists: list[list[str]], tmpdir: Path):
     """Internetsiz kod yolu testi: veriden kucuk bir sozluk ve rastgele
     agirlikli DistilBERT. Uretilen vektorler ANLAMSIZDIR, yalnizca test icindir."""
     from transformers import DistilBertConfig, DistilBertModel, DistilBertTokenizerFast
 
     vocab = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]"]
     seen = {}
-    for t in texts:
-        for w in t.split():
+    for toks in token_lists:
+        for w in toks:
+            w = w.lower().strip()
+            if not w:
+                continue
             seen[w] = seen.get(w, 0) + 1
     vocab += [w for w, _ in sorted(seen.items(), key=lambda kv: -kv[1])[:5000]]
     tmpdir.mkdir(parents=True, exist_ok=True)
@@ -79,7 +83,7 @@ def main() -> None:
         raise SystemExit("HATA: temiz veri ile bolme dosyasinin post_id sirasi farkli.")
     if args.limit:
         df = df.iloc[: args.limit]
-    texts = [D.clean_text(t) for t in df["text"].astype(str)]
+    texts = [json.loads(s) for s in df["post_tokens_json"]]   # token listeleri
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     if args.random_init:
@@ -94,7 +98,10 @@ def main() -> None:
         revision = getattr(model.config, "_commit_hash", None) or "unknown"
     model.eval().to(device)
 
-    n_trunc = sum(len(ids) > args.max_length for ids in tok(texts, truncation=False)["input_ids"])
+    n_trunc = sum(
+        len(ids) > args.max_length
+        for ids in tok(texts, is_split_into_words=True, truncation=False)["input_ids"]
+    )
 
     t0 = time.time()
     out = np.zeros((len(texts), 768), dtype=np.float32)
@@ -102,6 +109,7 @@ def main() -> None:
         for i in range(0, len(texts), args.batch_size):
             batch = tok(
                 texts[i : i + args.batch_size],
+                is_split_into_words=True,
                 padding=True,
                 truncation=True,
                 max_length=args.max_length,
@@ -121,7 +129,7 @@ def main() -> None:
         "max_length": args.max_length,
         "n_posts": len(texts),
         "n_truncated": int(n_trunc),
-        "preprocessing": "qam.data.clean_text",
+        "preprocessing": "raw post_tokens, is_split_into_words=True (on calisma 02 ile ayni)",
         "device": device,
         "torch": torch.__version__,
         "transformers": __import__("transformers").__version__,

@@ -8,7 +8,6 @@ from __future__ import annotations
 import collections
 import hashlib
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,19 +40,13 @@ def dedup_key(text: str) -> str:
     return " ".join(text.lower().split())
 
 
-_SPECIAL = re.compile(r"[^a-z0-9\s<>']")
+MIN_TOKENS_EXCLUSIVE = 2  # on calisma (02 notebook): len(post_tokens) > 2
 
 
-def clean_text(text: str) -> str:
-    """Embedding oncesi on isleme: kucuk harf ve ozel karakter temizligi.
-
-    NOT: On calismanin notebook'undaki on isleme ile birebir hizalanacak
-    (karar kaydi Bolum 3). HateXplain'in <user>, <number> gibi yer
-    tutuculari korunur.
-    """
-    text = text.lower()
-    text = _SPECIAL.sub(" ", text)
-    return " ".join(text.split())
+# Embedding girdisi: on calismanin 02 notebook'uyla birebir ayni sekilde,
+# ham post_tokens listesi tokenizer'a is_split_into_words=True ile verilir.
+# On calismadaki clean_text fonksiyonu yalnizca "text" alanini degistiriyordu
+# ve tokenizer'a giden girdiyi etkilemiyordu; bu yuzden burada uygulanmaz.
 
 
 # --------------------------------------------------------------------------
@@ -68,19 +61,23 @@ def majority_label(annotators: list[dict]) -> str | None:
 
 
 def load_hatexplain(path: str | Path) -> pd.DataFrame:
-    """dataset.json -> post_id, text, majority, label (Toxic=1, Normal=0).
+    """dataset.json -> post_id, text, post_tokens_json, majority, label (Toxic=1, Normal=0).
 
-    Cogunluk olusmayan gonderiler atilir."""
+    Cogunluk olusmayan gonderiler ve en fazla 2 token iceren gonderiler
+    (on calismayla ayni filtre) atilir."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     rows = []
     for pid, item in raw.items():
         maj = majority_label(item["annotators"])
         if maj is None:
             continue
+        if len(item["post_tokens"]) <= MIN_TOKENS_EXCLUSIVE:
+            continue
         rows.append(
             {
                 "post_id": pid,
                 "text": join_tokens(item["post_tokens"]),
+                "post_tokens_json": json.dumps(item["post_tokens"], ensure_ascii=False),
                 "majority": maj,
                 "label": int(maj in TOXIC_LABELS),
             }

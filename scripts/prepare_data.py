@@ -63,7 +63,7 @@ def main() -> None:
 
     clean_path = P.data_root() / "data" / "hatexplain_clean.csv"
     clean_path.parent.mkdir(parents=True, exist_ok=True)
-    df[["post_id", "text", "label", "majority", "split"]].to_csv(clean_path, index=False)
+    df[["post_id", "text", "post_tokens_json", "label", "majority", "split"]].to_csv(clean_path, index=False)
 
     counts = df.groupby(["split", "label"]).size().unstack(fill_value=0)
     print(counts)
@@ -72,7 +72,7 @@ def main() -> None:
         "prepare_data",
         {
             "dataset_sha256": sha,
-            "cogunluk_sonrasi": n_after_majority,
+            "cogunluk_ve_uzunluk_filtresi_sonrasi": n_after_majority,
             "tekrar_gruplari": rep.n_dup_groups,
             "atilan_tekrar": rep.n_dropped_duplicates,
             "atilan_celiskili": rep.n_dropped_conflicts,
