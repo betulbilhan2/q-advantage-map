@@ -10,7 +10,7 @@ Bu depo bir bitirme projesinin kodudur. TÜBİTAK 2209-A projesi Q-ADVANTAGE-MAP
 | --- | --- | --- |
 | 1 | Veri hazırlama, embedding, PCA | kod hazır |
 | 2 | Simülatör ve KT1 doğrulaması | kod hazır (yerelde KT1 geçti, en büyük fark 5.6e-16) |
-| 3 | Modeller ve eğitim döngüsü | — |
+| 3 | Modeller ve eğitim döngüsü | kod hazır (K1, K2-LR, V1c, V1b; adım bazlı eğitim, erken durdurma; eğitim pilotu) |
 | 4 | Hiperparametre araması ve pilot | — |
 | 6 | 400 nihai eğitim | — |
 | 7–8 | Analiz, tablolar, şekiller | — |
@@ -18,7 +18,7 @@ Bu depo bir bitirme projesinin kodudur. TÜBİTAK 2209-A projesi Q-ADVANTAGE-MAP
 ## Yapı
 
 ```
-src/qam/     kütüphane (data, seeds, paths, sim, models; sonraki günlerde train, search, stats)
+src/qam/     kütüphane (data, seeds, paths, config, sim, models, train; sonraki günlerde search, stats)
 scripts/     çalıştırılabilir adımlar; her biri sonunda "=== OZET ===" bloğu basar
 configs/     hatexplain_e1.yaml: karar kaydının makine tarafından okunan hali
 splits/      hatexplain_v1.csv: sabit bölme (post_id, label, majority, split)

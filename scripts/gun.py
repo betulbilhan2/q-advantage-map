@@ -33,6 +33,10 @@ DAYS: dict[int, list[tuple[str, list[str]]]] = {
         ("KT1 raporu (gercek x_hat)", [PY, "scripts/kt1.py"]),
         ("Embedding model surumunu kaydet", [PY, "scripts/record_model_revision.py"]),
     ],
+    3: [
+        ("Birim testler (modeller ve egitim dongusu dahil)", [PY, "-m", "pytest", "-q", "tests"]),
+        ("Egitim pilotu: IP1 olcutu ve sure olcumu (test kumesi kullanilmaz)", [PY, "scripts/egitim_pilotu.py"]),
+    ],
 }
 
 
