@@ -59,8 +59,10 @@ def _apply_cnot(state: torch.Tensor, control: int, target: int) -> torch.Tensor:
     return torch.stack([state[tuple(idx0)], flipped], dim=control)
 
 
-def sel_unitary(weights: torch.Tensor, ranges: list[int] | None = None) -> torch.Tensor:
-    """StronglyEntanglingLayers'in 32x32 birim matrisi U(theta).
+def sel_unitary_reference(weights: torch.Tensor, ranges: list[int] | None = None) -> torch.Tensor:
+    """StronglyEntanglingLayers'in 32x32 birim matrisi U(theta), kapi kapi
+    uygulanarak (2. gunde KT1 ile dogrulanan ilk yazim; artik yalnizca test
+    referansi).
 
     weights: (L, 5, 3) gercek tensor (autograd destekli)."""
     n_layers, n_wires, _ = weights.shape
@@ -100,3 +102,75 @@ def s_matrices(U: torch.Tensor) -> torch.Tensor:
     for i in range(z.shape[1]):
         out.append((Ud @ (z[:, i, None] * U)).real)
     return torch.stack(out)
+
+
+# --------------------------------------------------------------------------
+# Hizli yazim (4. gun): ayni matris, daha az islem
+# --------------------------------------------------------------------------
+# Bir katmanin tek kubitlik kismi R_0 (x) R_1 (x) ... (x) R_4 (wire 0 en anlamli
+# bit oldugu icin Kronecker sirasi tel sirasiyla aynidir). CNOT halkasi sabit
+# bir permutasyon matrisidir: |k> -> |f(k)>. Boylece
+#     U = P_L K_L ... P_1 K_1,   (P M)[f(k), :] = M[k, :].
+# Kapi kapi yazimla esitligi ve PennyLane'le esitligi testlerde dogrulanir.
+
+def _bits_to_int(bits: list[int]) -> int:
+    v = 0
+    for b in bits:
+        v = (v << 1) | b
+    return v
+
+
+def cnot_ring_permutation(r: int, n_wires: int = N_QUBITS) -> torch.Tensor:
+    """i = 0..n-1 icin CNOT(i, (i + r) mod n) sirasiyla uygulandiginda
+    yeni satir j'nin geldigi eski satir: newM[j] = M[src[j]]."""
+    f = []
+    for k in range(2 ** n_wires):
+        bits = [(k >> (n_wires - 1 - i)) & 1 for i in range(n_wires)]
+        for i in range(n_wires):
+            if bits[i]:
+                t = (i + r) % n_wires
+                bits[t] ^= 1
+        f.append(_bits_to_int(bits))
+    f = torch.tensor(f)
+    return torch.argsort(f)
+
+
+_PERM_CACHE: dict[tuple[int, int], torch.Tensor] = {}
+
+
+def _perm(r: int, n_wires: int) -> torch.Tensor:
+    key = (r, n_wires)
+    if key not in _PERM_CACHE:
+        _PERM_CACHE[key] = cnot_ring_permutation(r, n_wires)
+    return _PERM_CACHE[key]
+
+
+def rot_matrices(weights: torch.Tensor) -> torch.Tensor:
+    """Butun teller ve katmanlar icin Rot(phi, theta, omega), (..., 2, 2) karmasik.
+    rot_matrix ile ayni formul, vektorize."""
+    phi, theta, omega = weights[..., 0], weights[..., 1], weights[..., 2]
+    c = torch.cos(theta / 2).to(CDTYPE)
+    s = torch.sin(theta / 2).to(CDTYPE)
+    ep = torch.exp(-0.5j * (phi + omega).to(CDTYPE))
+    em = torch.exp(0.5j * (phi - omega).to(CDTYPE))
+    row0 = torch.stack([ep * c, -em * s], dim=-1)
+    row1 = torch.stack([em.conj() * s, ep.conj() * c], dim=-1)
+    return torch.stack([row0, row1], dim=-2)
+
+
+def sel_unitary(weights: torch.Tensor, ranges: list[int] | None = None) -> torch.Tensor:
+    """StronglyEntanglingLayers'in 32x32 birim matrisi U(theta) (hizli yazim).
+
+    weights: (L, 5, 3) gercek tensor (autograd destekli)."""
+    n_layers, n_wires, _ = weights.shape
+    assert n_wires == N_QUBITS
+    ranges = ranges or default_ranges(n_layers, n_wires)
+    R = rot_matrices(weights)                     # (L, n, 2, 2), tek seferde
+    U = None
+    for l in range(n_layers):
+        K = R[l, 0]
+        for i in range(1, n_wires):
+            K = torch.kron(K, R[l, i])
+        U = K if U is None else K @ U
+        U = U[_perm(ranges[l], n_wires).to(U.device)]
+    return U

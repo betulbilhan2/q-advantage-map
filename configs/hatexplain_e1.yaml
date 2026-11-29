@@ -30,16 +30,26 @@ training:
   patience: 10              # degerlendirme sayisi
   final_rule: "CV kat medyani adim sayisiyla N'in tamaminda, erken durdurmasiz"
   dtype: float64
+  # min_steps izleme kurali (2026-11-29, arama sonuclari gorulmeden eklendi).
+  # Protokolu degistirmez. Aramada secilen en iyi denemenin CV katlarinda:
+  #   frac_at_min: en iyi adimi tam min_steps olan katlarin orani
+  #   loss_gap   : min_steps'ten onceki en dusuk dogrulama kaybinin, secilen
+  #                checkpoint kaybindan ortalama ne kadar dusuk oldugu
+  # Bir model x N kosulunda frac_at_min > 0.5 VE ortalama loss_gap > 0.01 ise
+  # min_steps sinirinin etkisi ayri bir duyarlilik analizi olarak raporlanir.
+  min_steps_check:
+    frac_at_min: 0.5
+    loss_gap: 0.01
 
 cv:
   small_n: {max_n: 128, folds: 4, repeats: 3}
   large_n: {folds: 4, repeats: 1}
 
 search:
-  sampler: tpe
-  pruner: {median: {n_startup_trials: 5}}
+  sampler: tpe              # Optuna varsayilani: ilk 10 deneme rastgele, sonra TPE
+  pruner: {median: {n_startup_trials: 5}}   # ara deger: her kattan sonra o ana kadarki ortalama F1
   n_trials: 15
-  objective: mean_out_of_fold_f1_macro
+  objective: mean_out_of_fold_f1_macro      # kat-disi F1-Macro'larin ortalamasi (k x tekrar kat)
   space_gradient:           # vqc_amp, k1, v1c, v1b icin ortak
     lr: [1.0e-4, 1.0e-1, log]
     weight_decay: [1.0e-6, 1.0e-2, log]
@@ -53,3 +63,7 @@ analysis:
   epsilon_trap: 0.05
   bootstrap_iterations: 5000
   failed_run_threshold_f1: 0.55
+
+# Degisiklik gunlugu
+# 2026-11-29  training.min_steps_check eklendi (izleme kurali; protokol ayni).
+#             search alanlarina aciklama yorumlari eklendi (deger degisikligi yok).

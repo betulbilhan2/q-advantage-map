@@ -78,3 +78,27 @@ def test_gradients_flow():
     q = sim.expvals(torch.tensor(_xs()), sim.sel_unitary(w))
     q.sum().backward()
     assert w.grad is not None and torch.isfinite(w.grad).all()
+
+
+@pytest.mark.parametrize("k", range(N_THETA))
+def test_fast_unitary_equals_reference(k):
+    """4. gundeki hizli yazim, 2. gunde dogrulanan kapi kapi yazimla ayni."""
+    w = torch.tensor(_thetas()[k])
+    assert (sim.sel_unitary(w) - sim.sel_unitary_reference(w)).abs().max().item() < 1e-12
+
+
+def test_fast_unitary_gradients_equal_reference():
+    w1 = torch.tensor(_thetas()[3], requires_grad=True)
+    w2 = torch.tensor(_thetas()[3], requires_grad=True)
+    xs = torch.tensor(_xs())
+    sim.expvals(xs, sim.sel_unitary(w1)).sum().backward()
+    sim.expvals(xs, sim.sel_unitary_reference(w2)).sum().backward()
+    assert (w1.grad - w2.grad).abs().max().item() < 1e-10
+
+
+@pytest.mark.parametrize("n_layers", [1, 3, 4, 5])
+def test_fast_unitary_other_depths_match_pennylane(n_layers):
+    rng = np.random.default_rng(n_layers)
+    w = rng.uniform(0, 2 * np.pi, size=(n_layers, sim.N_QUBITS, 3))
+    Upl = qml.matrix(qml.StronglyEntanglingLayers(w, wires=range(sim.N_QUBITS)))
+    assert np.abs(sim.sel_unitary(torch.tensor(w)).numpy() - Upl).max() < TOL

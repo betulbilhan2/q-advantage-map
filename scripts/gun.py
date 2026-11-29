@@ -37,6 +37,12 @@ DAYS: dict[int, list[tuple[str, list[str]]]] = {
         ("Birim testler (modeller ve egitim dongusu dahil)", [PY, "-m", "pytest", "-q", "tests"]),
         ("Egitim pilotu: IP1 olcutu ve sure olcumu (test kumesi kullanilmaz)", [PY, "scripts/egitim_pilotu.py"]),
     ],
+    4: [
+        ("Birim testler (arama dahil)", [PY, "-m", "pytest", "-q", "tests"]),
+        ("Hiperparametre aramasi (uzun; koparsa yeniden calistir, kaldigi yerden devam eder)", [PY, "scripts/arama.py"]),
+        ("Secimin kilitlenmesi (en iyi ayarlar, nihai adim, en iyi rakip)", [PY, "scripts/secim.py"]),
+        ("Pilot: 5 tohum, pilot_dev (test kumesi kullanilmaz)", [PY, "scripts/pilot.py"]),
+    ],
 }
 
 

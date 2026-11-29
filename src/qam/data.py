@@ -201,3 +201,33 @@ def l2_normalize(z: np.ndarray, eps: float = 1e-12) -> np.ndarray:
 def to_xhat(pca, x: np.ndarray) -> np.ndarray:
     """x_hat = PCA(z) / ||PCA(z)||, float64."""
     return l2_normalize(pca.transform(np.asarray(x, dtype=np.float64)))
+
+
+# --------------------------------------------------------------------------
+# Hazir ozelliklerin yuklenmesi (3. gunden itibaren butun betikler)
+# --------------------------------------------------------------------------
+
+@dataclass
+class Features:
+    xhat: np.ndarray        # (n, 32) float64, satirlar birim normlu
+    y: np.ndarray           # (n,) int, Toxic = 1
+    split: np.ndarray       # (n,) "pool" / "pilot_dev" / "test"
+
+    def idx(self, name: str) -> np.ndarray:
+        return np.flatnonzero(self.split == name)
+
+    def train_subset(self, n: int, seed: int) -> np.ndarray:
+        """Havuzdan N ornekli ic ice alt kume (satir indeksleri)."""
+        pool = self.idx("pool")
+        return pool[nested_subset(self.y[pool], n, seed)]
+
+
+def load_features() -> Features:
+    from . import paths as P
+
+    xhat = np.load(P.features_dir() / "xhat_32.npy")
+    splits = pd.read_csv(P.SPLITS_FILE, dtype={"post_id": str})
+    if len(splits) != len(xhat):
+        raise RuntimeError(f"xhat ({len(xhat)}) ve bolme dosyasi ({len(splits)}) uzunlugu farkli")
+    return Features(xhat=xhat, y=splits["label"].to_numpy().astype(int),
+                    split=splits["split"].to_numpy().astype(str))

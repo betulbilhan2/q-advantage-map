@@ -11,14 +11,14 @@ Bu depo bir bitirme projesinin kodudur. TÜBİTAK 2209-A projesi Q-ADVANTAGE-MAP
 | 1 | Veri hazırlama, embedding, PCA | kod hazır |
 | 2 | Simülatör ve KT1 doğrulaması | kod hazır (yerelde KT1 geçti, en büyük fark 5.6e-16) |
 | 3 | Modeller ve eğitim döngüsü | kod hazır (K1, K2-LR, V1c, V1b; adım bazlı eğitim, erken durdurma; eğitim pilotu) |
-| 4 | Hiperparametre araması ve pilot | — |
+| 4 | Hiperparametre araması, seçimin kilitlenmesi ve pilot | kod hazır (Optuna + tekrarlı CV, kaldığı yerden devam; 5 tohumlu pilot) |
 | 6 | 400 nihai eğitim | — |
 | 7–8 | Analiz, tablolar, şekiller | — |
 
 ## Yapı
 
 ```
-src/qam/     kütüphane (data, seeds, paths, config, sim, models, train; sonraki günlerde search, stats)
+src/qam/     kütüphane (data, seeds, paths, config, sim, models, train, search, stats)
 scripts/     çalıştırılabilir adımlar; her biri sonunda "=== OZET ===" bloğu basar
 configs/     hatexplain_e1.yaml: karar kaydının makine tarafından okunan hali
 splits/      hatexplain_v1.csv: sabit bölme (post_id, label, majority, split)
@@ -32,7 +32,8 @@ Veri ve sonuçlar depoda tutulmaz; `DATA_ROOT` altında (Colab'da Google Drive'd
 Bitirme/
   data/raw/            ham HateXplain
   data/features/       embedding, PCA, x̂
-  results/             KT1 raporu, deney sonuçları
+  search/              hiperparametre araması: koşul başına bir .jsonl (deneme başına bir satır)
+  results/             KT1 raporu, secim.json (kilitli seçim), pilot/, deney sonuçları
   logs/                her gün.py çalıştırmasının tam kaydı (gunN_tarih-saat.log)
 ```
 
